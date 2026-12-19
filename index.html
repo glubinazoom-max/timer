@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ru"><head>
+<title>Таймер Глубины</title>
+<meta name="claude:search" content="Таймер обратного отсчёта в фирменных цветах glubina: кремовый фон, синие крупные цифры и оранжевый акцент. Можно выбрать готовое время или ввести своё, запустить, поставить на паузу, добавить минуту и развернуть на весь экран для показа в зуме. В конце звучит сигнал и экран мигает. Похоже на таймер для выступлений и перерывов.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#efe8d6;--ink:#22349a;--acc:#f07a3a;--soft:#e3d9c0;--card:#f7f2e5}
+:root[data-theme=dark]{color-scheme:dark;--bg:#141a3a;--ink:#efe8d6;--soft:#252d5c;--card:#1b2350}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#141a3a;--ink:#efe8d6;--soft:#252d5c;--card:#1b2350}}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(14px,2.5vh,28px);padding-block:20px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;gap:10px;font-family:Comfortaa,sans-serif}
+.logo{font-weight:700;font-size:clamp(26px,4vw,40px);letter-spacing:-.5px}
+.logo b{color:var(--acc)}
+#label{font:700 clamp(18px,2.6vw,28px) Comfortaa,sans-serif;text-align:center;background:none;border:0;border-bottom:2px dashed transparent;color:var(--ink);width:min(560px,100%);padding:4px}
+#label:hover,#label:focus{border-bottom-color:var(--soft);outline:none}
+.dial{position:relative;width:min(78vw,62vh,560px);aspect-ratio:1;display:grid;place-items:center}
+.dial svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg);pointer-events:none}
+#time,.edit{position:relative;z-index:1}
+.dial circle{fill:none;stroke-width:7}
+#track{stroke:var(--soft)}
+#arc{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+#time{font:700 clamp(56px,15vmin,150px)/1 Comfortaa,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-2px;border:0;background:none;color:var(--ink);cursor:pointer;padding:0}
+#time:focus-visible{outline:3px solid var(--acc);outline-offset:8px;border-radius:12px}
+.hint{position:absolute;bottom:22%;font-size:14px;opacity:.65}
+.edit{display:flex;align-items:center;gap:6px;font:700 clamp(44px,12vmin,120px)/1 Comfortaa,sans-serif}
+.edit input{width:2.2ch;font:inherit;color:var(--ink);background:var(--card);border:2px solid var(--soft);border-radius:14px;text-align:center;padding:4px 0}
+.edit input:focus{outline:none;border-color:var(--acc)}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+button.b{font:700 16px Manrope,sans-serif;min-height:46px;padding:0 20px;border-radius:999px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button.b:hover{background:var(--card)}
+button.b:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.main{background:var(--ink);color:var(--bg);min-width:150px;font-size:18px}
+button.main:hover{background:var(--ink);opacity:.9}
+.p{border-color:var(--soft)!important}
+.p.on{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
+body.done{animation:flash 1s steps(2) infinite}
+@keyframes flash{50%{background:var(--acc)}}
+body.done #time{color:var(--ink)}
+.fs main{gap:3vh}
+.fs .tools{display:none}
+@media(prefers-reduced-motion:reduce){body.done{animation:none;background:var(--acc)}#arc{transition:none}}
+</style>
+
+<main>
+  <header><span class="logo">glubina<b>.</b></span></header>
+  <input id="label" value="Таймер" aria-label="Название таймера" maxlength="60">
+  <div class="dial">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle id="track" cx="50" cy="50" r="46"/><circle id="arc" cx="50" cy="50" r="46" pathLength="1000" stroke-dasharray="1000" stroke-dashoffset="0"/></svg>
+    <button id="time" title="Нажмите, чтобы ввести своё время">05:00</button>
+    <div class="edit" id="edit" hidden>
+      <input id="mm" inputmode="numeric" maxlength="3" aria-label="Минуты"><span>:</span><input id="ss" inputmode="numeric" maxlength="2" aria-label="Секунды">
+    </div>
+    <div class="hint" id="hint">нажмите на цифры, чтобы ввести своё время</div>
+  </div>
+  <div class="row">
+    <button class="b main" id="go">Старт</button>
+    <button class="b" id="own">Своё время</button>
+    <button class="b" id="reset">Сброс</button>
+    <button class="b" id="minus">−1 мин</button>
+    <button class="b" id="plus">+1 мин</button>
+    <button class="b" id="full">На весь экран</button>
+  </div>
+  <div class="row tools" id="presets"></div>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const presets=[1,2,3,5,7,10,15,20,30,45,60];
+let total=300,left=300,endAt=0,tick=null,running=false,beeped=false;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+const fmt=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;const p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`};
+function draw(){
+  $('time').textContent=fmt(left);
+  $('arc').style.strokeDashoffset=total?1000*(1-left/total):0;
+  $('go').textContent=running?'Пауза':(left<total&&left>0?'Продолжить':'Старт');
+  $('hint').hidden=running||left<total;
+  document.title=(running||left<total?fmt(left)+' · ':'')+'Таймер Глубины';
+  for(const b of document.querySelectorAll('.p'))b.classList.toggle('on',+b.dataset.m*60===total);
+}
+function set(sec){stop();total=left=Math.max(1,Math.round(sec));beeped=false;document.body.classList.remove('done');store.set('glb_t',total);draw()}
+function loop(){left=(endAt-Date.now())/1000;if(left<=0){left=0;stop();finish()}draw()}
+function start(){if(left<=0)left=total;document.body.classList.remove('done');endAt=Date.now()+left*1000;running=true;tick=setInterval(loop,200);unlock();draw()}
+function stop(){running=false;clearInterval(tick)}
+function finish(){document.body.classList.add('done');if(!beeped){beeped=true;beep()}}
+
+let ac=null;
+function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
+function beep(){try{unlock();const t=ac.currentTime;[0,.35,.7,1.4,1.75,2.1].forEach(d=>{const o=ac.createOscillator(),g=ac.createGain();o.type='sine';o.frequency.value=880;g.gain.setValueAtTime(0,t+d);g.gain.linearRampToValueAtTime(.4,t+d+.02);g.gain.exponentialRampToValueAtTime(.001,t+d+.3);o.connect(g).connect(ac.destination);o.start(t+d);o.stop(t+d+.32)})}catch(e){}}
+
+$('presets').innerHTML=presets.map(m=>`<button class="b p" data-m="${m}">${m===60?'1 час':m+' мин'}</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('.p');if(b)set(b.dataset.m*60)};
+$('go').onclick=()=>running?(stop(),draw()):start();
+$('reset').onclick=()=>set(total);
+$('plus').onclick=()=>{total+=60;left+=60;if(running)endAt+=60000;document.body.classList.remove('done');draw()};
+$('minus').onclick=()=>{const d=Math.min(60,left-1);if(d<=0)return;left-=d;total=Math.max(left,total-60);if(running)endAt-=d*1000;draw()};
+
+function openEdit(){stop();const s=Math.round(left>0&&left<total?left:total);$('mm').value=Math.floor(s/60);$('ss').value=String(s%60).padStart(2,'0');$('time').hidden=true;$('hint').hidden=true;$('edit').hidden=false;$('mm').focus();$('mm').select()}
+function closeEdit(apply){if($('edit').hidden)return;$('edit').hidden=true;$('time').hidden=false;if(apply){const m=parseInt($('mm').value)||0,s=parseInt($('ss').value)||0;if(m*60+s>0)set(m*60+s)}draw()}
+$('time').onclick=openEdit;
+$('own').onclick=openEdit;
+for(const id of ['mm','ss']){$(id).onkeydown=e=>{if(e.key==='Enter')closeEdit(true);if(e.key==='Escape')closeEdit(false)};$(id).oninput=e=>{e.target.value=e.target.value.replace(/\D/g,'');if(id==='mm'&&e.target.value.length>=2&&+e.target.value>9){}}}
+$('edit').addEventListener('focusout',()=>setTimeout(()=>{if(!$('edit').contains(document.activeElement))closeEdit(true)},0));
+
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch(e){document.body.classList.toggle('fs')}};
+document.addEventListener('fullscreenchange',()=>{const f=!!document.fullscreenElement;document.body.classList.toggle('fs',f);$('full').textContent=f?'Выйти из полного экрана':'На весь экран'});
+
+document.addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.code==='Space'){e.preventDefault();$('go').click()}});
+$('label').oninput=()=>store.set('glb_l',$('label').value);
+$('label').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+
+const l=store.get('glb_l');if(l)$('label').value=l;
+const t=+store.get('glb_t');set(t>0?t:300);
+}
+</script>
+
+</html>
