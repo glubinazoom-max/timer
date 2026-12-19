@@ -81,7 +81,7 @@ function draw(){
   $('arc').style.strokeDashoffset=total?1000*(1-Math.max(0,left)/total):0;
   $('go').textContent=running?'Пауза':(left<total?'Продолжить':'Старт');
   document.body.classList.toggle('over',left<0);
-  $('hint').textContent=left<0?'опаздываем':'нажмите на цифры, чтобы ввести своё время';
+  $('hint').textContent=left<0?'ВРЕМЯ ВЫШЛО':'нажмите на цифры, чтобы ввести своё время';
   $('hint').hidden=left<0?false:(running||left<total);
   document.title=(running||left<total?fmt(left)+' · ':'')+'Таймер Глубины';
   for(const b of document.querySelectorAll('.p'))b.classList.toggle('on',+b.dataset.m*60===total);
