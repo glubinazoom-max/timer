@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head>
 <title>Таймер Глубины</title>
-<meta name="claude:search" content="Таймер обратного отсчёта в фирменных цветах glubina: кремовый фон, синие крупные цифры и оранжевый акцент. Можно выбрать готовое время или ввести своё, запустить, поставить на паузу, добавить минуту и развернуть на весь экран для показа в зуме. В конце звучит сигнал и экран мигает. Похоже на таймер для выступлений и перерывов.">
+<meta name="claude:search" content="Таймер обратного отсчёта в фирменных цветах glubina: кремовый фон, синие крупные цифры и оранжевый акцент. Можно выбрать готовое время или ввести своё, запустить, поставить на паузу, добавить минуту и развернуть на весь экран для показа в зуме. В конце звучит сигнал, экран мигает, а затем время идёт в минус оранжевым и показывает, на сколько опаздываем. Похоже на таймер для выступлений и перерывов.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -39,7 +39,9 @@ button.main:hover{background:var(--ink);opacity:.9}
 .p.on{background:var(--acc)!important;border-color:var(--acc)!important;color:#fff!important}
 body.done{animation:flash 1s steps(2) infinite}
 @keyframes flash{50%{background:var(--acc)}}
-body.done #time{color:var(--ink)}
+.over #time,.over .hint{color:var(--acc);opacity:1}
+.over .hint{font:700 clamp(16px,2.4vmin,22px) Comfortaa,sans-serif}
+body.done #time,body.done .hint{color:var(--ink)}
 .fs main{gap:3vh}
 .fs .tools{display:none}
 @media(prefers-reduced-motion:reduce){body.done{animation:none;background:var(--acc)}#arc{transition:none}}
@@ -74,20 +76,22 @@ const presets=[1,2,3,5,7,10,15,20,30,45,60];
 let total=300,left=300,endAt=0,tick=null,running=false,beeped=false;
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 
-const fmt=s=>{s=Math.max(0,Math.ceil(s));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;const p=n=>String(n).padStart(2,'0');return h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`};
+const fmt=v=>{const neg=v<0,s=neg?Math.floor(-v):Math.ceil(v);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;const p=n=>String(n).padStart(2,'0');return (neg?'−':'')+(h?`${h}:${p(m)}:${p(x)}`:`${p(m)}:${p(x)}`)};
 function draw(){
   $('time').textContent=fmt(left);
-  $('arc').style.strokeDashoffset=total?1000*(1-left/total):0;
-  $('go').textContent=running?'Пауза':(left<total&&left>0?'Продолжить':'Старт');
-  $('hint').hidden=running||left<total;
+  $('arc').style.strokeDashoffset=total?1000*(1-Math.max(0,left)/total):0;
+  $('go').textContent=running?'Пауза':(left<total?'Продолжить':'Старт');
+  document.body.classList.toggle('over',left<0);
+  $('hint').textContent=left<0?'опаздываем':'нажмите на цифры, чтобы ввести своё время';
+  $('hint').hidden=left<0?false:(running||left<total);
   document.title=(running||left<total?fmt(left)+' · ':'')+'Таймер Глубины';
   for(const b of document.querySelectorAll('.p'))b.classList.toggle('on',+b.dataset.m*60===total);
 }
 function set(sec){stop();total=left=Math.max(1,Math.round(sec));beeped=false;document.body.classList.remove('done');store.set('glb_t',total);draw()}
-function loop(){left=(endAt-Date.now())/1000;if(left<=0){left=0;stop();finish()}draw()}
-function start(){if(left<=0)left=total;document.body.classList.remove('done');endAt=Date.now()+left*1000;running=true;tick=setInterval(loop,200);unlock();draw()}
+function loop(){left=(endAt-Date.now())/1000;if(left<=0&&!beeped)finish();draw()}
+function start(){document.body.classList.remove('done');endAt=Date.now()+left*1000;running=true;tick=setInterval(loop,200);unlock();draw()}
 function stop(){running=false;clearInterval(tick)}
-function finish(){document.body.classList.add('done');if(!beeped){beeped=true;beep()}}
+function finish(){document.body.classList.add('done');if(!beeped){beeped=true;beep()}setTimeout(()=>document.body.classList.remove('done'),5000)}
 
 let ac=null;
 function unlock(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();ac.resume()}catch(e){}}
@@ -97,7 +101,7 @@ $('presets').innerHTML=presets.map(m=>`<button class="b p" data-m="${m}">${m===6
 $('presets').onclick=e=>{const b=e.target.closest('.p');if(b){closeEdit(false);set(b.dataset.m*60)}};
 $('go').onclick=()=>{if(!$('edit').hidden){closeEdit(true);return start()}running?(stop(),draw()):start()};
 $('reset').onclick=()=>set(total);
-$('plus').onclick=()=>{total+=60;left+=60;if(running)endAt+=60000;document.body.classList.remove('done');draw()};
+$('plus').onclick=()=>{total+=60;left+=60;if(running)endAt+=60000;if(left>0)beeped=false;document.body.classList.remove('done');draw()};
 $('minus').onclick=()=>{const d=Math.min(60,left-1);if(d<=0)return;left-=d;total=Math.max(left,total-60);if(running)endAt-=d*1000;draw()};
 
 function openEdit(){stop();const s=Math.round(left>0&&left<total?left:total);$('mm').value=Math.floor(s/60);$('ss').value=String(s%60).padStart(2,'0');$('time').hidden=true;$('hint').hidden=true;$('edit').hidden=false;$('mm').focus();$('mm').select()}
